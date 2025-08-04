@@ -1,7 +1,7 @@
 const { Client, Events, GatewayIntentBits, Partials, PermissionsBitField, EmbedBuilder, SlashCommandBuilder, ApplicationCommandOptionType } = require('discord.js');
 const fs = require('fs');
 const path = require('path');
-// .envファイルを読み込むために必要
+// dotenvモジュールを読み込む
 require('dotenv').config();
 
 // .envファイルからトークンとクライアントIDを読み込む
