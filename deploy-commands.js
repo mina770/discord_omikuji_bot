@@ -1,90 +1,99 @@
-const { REST, Routes } = require('discord.js');
-const fs = require('fs');
-const path = require('path');
+const { REST, Routes, ApplicationCommandOptionType } = require('discord.js');
+// dotenvモジュールを読み込み、.envファイルを環境変数として設定します。
+require('dotenv').config();
 
+// .envファイルからDiscordのBotトークンとクライアントIDを読み込みます。
+const TOKEN = process.env.DISCORD_BOT_TOKEN;
+const CLIENT_ID = process.env.DISCORD_CLIENT_ID;
+
+// トークンまたはクライアントIDが設定されていない場合は、エラーを出力してプログラムを終了します。
+if (!TOKEN || !CLIENT_ID) {
+    console.error('.envファイルにトークンまたはクライアントIDが設定されていません。');
+    process.exit(1);
+}
+
+// Botに登録するスラッシュコマンドを定義します。
 const commands = [
+    // 元のBotのコマンド
     {
         name: 'hello',
-        description: 'Botが挨拶を返します。',
+        description: '挨拶を返します。'
     },
     {
         name: 'omikuji',
-        description: '今日のおみくじを引きます。',
+        description: 'おみくじを引きます。'
     },
     {
         name: 'dice',
-        description: 'サイコロを振ります。',
+        description: 'サイコロを振ります。'
     },
     {
         name: 'help',
-        description: 'コマンドの使い方を表示します。',
+        description: 'Botのコマンド一覧を表示します。'
     },
     {
         name: 'userinfo',
-        description: 'ユーザーの情報を表示します。',
+        description: 'ユーザー情報を表示します。'
     },
     {
         name: 'serverinfo',
-        description: 'サーバーの情報を表示します。',
+        description: 'サーバー情報を表示します。'
     },
     {
         name: 'purge',
-        description: '指定した件数のメッセージを一括削除します。（管理者専用）',
+        description: '指定した数のメッセージを削除します。',
         options: [
             {
                 name: 'count',
-                description: '削除するメッセージの件数（1～100）。',
-                type: 4, // Integer
+                description: '削除するメッセージの件数（1～100）',
+                type: ApplicationCommandOptionType.Integer,
                 required: true,
-            },
-        ],
+            }
+        ]
+    },
+    // コインBotのコマンド
+    {
+        name: 'balance',
+        description: '自分のコイン残高を確認します。'
     },
     {
-        name: 'smile',
-        description: 'スマイル画像を投稿します。',
+        name: 'daily',
+        description: '1日1回、デイリーボーナスを受け取ります。'
     },
     {
-        name: 'weather',
-        description: '指定した都市の天気予報を表示します。',
+        name: 'give',
+        description: '他のユーザーにコインを贈ります。',
         options: [
             {
-                name: 'city',
-                description: '都市名（例：tokyo, osaka）。',
-                type: 3, // String
-                required: true,
+                name: 'user',
+                description: 'コインを贈る相手',
+                type: ApplicationCommandOptionType.User,
+                required: true
             },
-        ],
-    },
+            {
+                name: 'amount',
+                description: '送るコインの数',
+                type: ApplicationCommandOptionType.Integer,
+                required: true
+            }
+        ]
+    }
 ];
 
-let config;
-try {
-    config = JSON.parse(fs.readFileSync(path.resolve(__dirname, 'config.json'), 'utf8'));
-} catch (error) {
-    console.error('config.json ファイルが見つからないか、形式が不正です。');
-    process.exit(1);
-}
-
-const token = config.token;
-const clientId = config.clientId;
-
-if (!token || !clientId) {
-    console.error('config.jsonにトークンまたはクライアントIDが設定されていません。');
-    process.exit(1);
-}
-
-const rest = new REST({ version: '10' }).setToken(token);
+// Discord APIにコマンドを登録するためのRESTクライアントを初期化します。
+const rest = new REST({ version: '10' }).setToken(TOKEN);
 
 (async () => {
     try {
-        console.log(`アプリケーションコマンドを ${commands.length} 件登録します。`);
+        console.log(`Started refreshing ${commands.length} application (/) commands.`);
 
-        const data = await rest.put(
-            Routes.applicationCommands(clientId),
+        // Discord APIのアプリケーションコマンドエンドポイントに、新しいコマンドを登録します。
+        await rest.put(
+            Routes.applicationCommands(CLIENT_ID),
             { body: commands },
         );
 
-        console.log(`${data.length} 件のアプリケーションコマンドを正常に再登録しました。`);
+        console.log('Successfully reloaded application (/) commands.');
     } catch (error) {
         console.error(error);
     }
